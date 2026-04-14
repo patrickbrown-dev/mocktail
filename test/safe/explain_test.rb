@@ -29,6 +29,7 @@ class ExplainTest < Minitest::Test
     assert_equal 1, explanations.size
     explanation = explanations.first
     raise "Expected explanation not to be nil" if explanation.nil?
+
     assert_kind_of Mocktail::UnsatisfyingCallExplanation, explanation
     assert_equal Mocktail::UnsatisfyingCallExplanation, explanation.type
     assert_equal <<~MSG, explanation.message
@@ -41,7 +42,7 @@ class ExplainTest < Minitest::Test
 
       The call site:
 
-        #{__FILE__}:25:in `test_explain_stub_returned_nil'
+        #{__FILE__}:24:in 'ExplainTest#test_explain_stub_returned_nil'
 
       No stubbings were configured on this method.
 
@@ -61,6 +62,7 @@ class ExplainTest < Minitest::Test
     assert_equal 1, explanations.size
     explanation = explanations.first
     raise "Expected explanation not to be nil" if explanation.nil?
+
     assert_kind_of Mocktail::UnsatisfyingCallExplanation, explanation
     assert_equal Mocktail::UnsatisfyingCallExplanation, explanation.type
     # As for what's on this object, that's unspecified and may change. Don't rely on this!
@@ -75,7 +77,7 @@ class ExplainTest < Minitest::Test
 
       The call site:
 
-        #{__FILE__}:56:in `test_explain_stub_returned_nil_with_stubbings'
+        #{__FILE__}:56:in 'ExplainTest#test_explain_stub_returned_nil_with_stubbings'
 
       Stubbings configured prior to this call but not satisfied by it:
 
@@ -99,9 +101,7 @@ class ExplainTest < Minitest::Test
     assert_equal "No stubbings exist on nil, because Mocktail doesn't know what it is.", e2.message
 
     ref = explanation.reference # Data type-specific data
-    if ref.is_a?(Mocktail::NoExplanationData)
-      assert_nil ref.thing
-    end
+    assert_nil ref.thing if ref.is_a?(Mocktail::NoExplanationData)
     assert_equal <<~MSG.tr("\n", ""), explanation.message
       Unfortunately, Mocktail doesn't know what this thing is: nil
     MSG
@@ -210,7 +210,7 @@ class ExplainTest < Minitest::Test
 
     result = Mocktail.explain(thing.method(:do))
 
-    assert_equal 1, Mocktail.explain(thing).reference.calls.count { |c| c.method == :do }
+    assert_equal(1, Mocktail.explain(thing).reference.calls.count { |c| c.method == :do })
     assert_equal <<~MSG, result.message
       `ExplainTest::Thing#do' has no stubbings.
 
@@ -222,9 +222,9 @@ class ExplainTest < Minitest::Test
     assert_equal 1, result.reference.calls.size
 
     ref = result.reference
-    if ref.is_a?(Mocktail::FakeMethodData)
-      assert_equal thing, ref.receiver
-    end
+    return unless ref.is_a?(Mocktail::FakeMethodData)
+
+    assert_equal thing, ref.receiver
   end
 
   sig { void }
@@ -245,8 +245,8 @@ class ExplainTest < Minitest::Test
     assert_equal 1, result.reference.stubbings.size
     assert_equal [], result.reference.calls
     ref = result.reference
-    if ref.is_a?(Mocktail::FakeMethodData)
-      assert_equal Training, ref.receiver
-    end
+    return unless ref.is_a?(Mocktail::FakeMethodData)
+
+    assert_equal Training, ref.receiver
   end
 end
